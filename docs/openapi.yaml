@@ -1,0 +1,56 @@
+openapi: 3.0.3
+info:
+  title: FinCore REST API
+  version: 1.0.0
+  description: Simulated digital wallet API. All funds are synthetic.
+servers:
+  - url: http://localhost:4000
+paths:
+  /health:
+    get:
+      summary: API health
+      responses: {'200': {description: Healthy}}
+  /api/auth/register:
+    post:
+      summary: Register a customer and starter wallet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties: {email: {type: string, format: email}, password: {type: string, minLength: 8}}
+      responses: {'201': {description: Created}, '400': {description: Invalid input}, '409': {description: Email exists}}
+  /api/auth/login:
+    post:
+      summary: Login
+      responses: {'200': {description: JWT issued}, '401': {description: Invalid credentials}}
+  /api/wallets:
+    get:
+      security: [{bearerAuth: []}]
+      responses: {'200': {description: Wallet list}}
+  /api/transfers:
+    post:
+      security: [{bearerAuth: []}]
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: {type: string, minLength: 8}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [toWalletId, amount]
+              properties: {toWalletId: {type: string}, amount: {type: number, exclusiveMinimum: 0}, currency: {type: string, default: INR}}
+      responses: {'201': {description: Transfer completed}, '400': {description: Invalid request}, '422': {description: Insufficient funds}}
+  /api/statements:
+    get:
+      security: [{bearerAuth: []}]
+      responses: {'200': {description: Ledger statement}}
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}

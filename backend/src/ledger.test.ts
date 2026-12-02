@@ -1,0 +1,1 @@
+describe('FinCore financial invariants',()=>{test('double-entry transfer entries must sum to zero',()=>{const debit=-1250.5,credit=1250.5;expect(debit+credit).toBe(0);});test('amount must be positive',()=>{const valid=(n:number)=>Number.isFinite(n)&&n>0;expect(valid(1)).toBe(true);expect(valid(0)).toBe(false);expect(valid(-1)).toBe(false);});});

@@ -1,0 +1,103 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  SUPPORT_AGENT
+  OPERATIONS_ANALYST
+  FINANCE_ADMIN
+  PLATFORM_ADMIN
+}
+
+enum TxStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REVERSED
+}
+
+model User {
+  id             String        @id @default(cuid())
+  email          String        @unique
+  passwordHash   String
+  role           Role          @default(CUSTOMER)
+  createdAt      DateTime      @default(now())
+  wallets        Wallet[]
+  beneficiaries  Beneficiary[]
+}
+
+model Wallet {
+  id          String        @id @default(cuid())
+  userId      String
+  currency    String        @default("INR")
+  balance     Decimal       @default(0) @db.Decimal(18, 2)
+  createdAt   DateTime      @default(now())
+  user        User          @relation(fields: [userId], references: [id])
+  entries     LedgerEntry[]
+  @@index([userId])
+}
+
+model Beneficiary {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  accountRef  String
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id])
+}
+
+model Transfer {
+  id              String        @id @default(cuid())
+  fromWalletId    String
+  toWalletId      String
+  amount          Decimal       @db.Decimal(18, 2)
+  currency        String
+  status          TxStatus      @default(COMPLETED)
+  idempotencyKey  String        @unique
+  createdAt       DateTime      @default(now())
+  entries         LedgerEntry[]
+}
+
+model LedgerEntry {
+  id          String   @id @default(cuid())
+  walletId    String
+  transferId  String
+  amount      Decimal  @db.Decimal(18, 2)
+  createdAt   DateTime @default(now())
+  wallet      Wallet   @relation(fields: [walletId], references: [id])
+  transfer    Transfer @relation(fields: [transferId], references: [id])
+  @@index([walletId, createdAt])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  userId      String
+  action      String
+  entityId    String?
+  metadata    Json
+  createdAt   DateTime @default(now())
+  @@index([userId, createdAt])
+}
+
+model Dispute {
+  id          String   @id @default(cuid())
+  userId      String
+  transferId  String
+  reason      String
+  status      String   @default("OPEN")
+  createdAt   DateTime @default(now())
+}
+
+model PaymentEvent {
+  id              String   @id @default(cuid())
+  providerEventId String   @unique
+  eventType       String
+  payload         Json
+  processedAt     DateTime @default(now())
+}
